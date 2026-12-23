@@ -1,0 +1,216 @@
+"""Daily NFL build: download stats and injuries, refit the model, add FanDuel lines, write site/index.html."""
+import os, json, re, unicodedata, datetime as dt
+from collections import defaultdict
+from zoneinfo import ZoneInfo
+import numpy as np, pandas as pd, requests
+
+ET = ZoneInfo('America/New_York'); NOW = dt.datetime.now(ET); TODAY = NOW.date()
+SEASON = TODAY.year if TODAY.month >= 8 else TODAY.year - 1
+BASE = 'https://github.com/nflverse/nflverse-data/releases/download/'
+# stat: (box score column, opportunity column, minimum recent opportunities to be listed)
+STATS = {'pass':('passing_yards','attempts',15), 'rush':('rushing_yards','carries',4),
+         'recyd':('receiving_yards','targets',2.5), 'rec':('receptions','targets',2.5)}
+NAMES = {'ARI':'Arizona Cardinals','ATL':'Atlanta Falcons','BAL':'Baltimore Ravens','BUF':'Buffalo Bills','CAR':'Carolina Panthers',
+ 'CHI':'Chicago Bears','CIN':'Cincinnati Bengals','CLE':'Cleveland Browns','DAL':'Dallas Cowboys','DEN':'Denver Broncos','DET':'Detroit Lions',
+ 'GB':'Green Bay Packers','HOU':'Houston Texans','IND':'Indianapolis Colts','JAX':'Jacksonville Jaguars','KC':'Kansas City Chiefs',
+ 'LA':'Los Angeles Rams','LAC':'Los Angeles Chargers','LV':'Las Vegas Raiders','MIA':'Miami Dolphins','MIN':'Minnesota Vikings',
+ 'NE':'New England Patriots','NO':'New Orleans Saints','NYG':'New York Giants','NYJ':'New York Jets','PHI':'Philadelphia Eagles',
+ 'PIT':'Pittsburgh Steelers','SEA':'Seattle Seahawks','SF':'San Francisco 49ers','TB':'Tampa Bay Buccaneers','TEN':'Tennessee Titans','WAS':'Washington Commanders'}
+
+def fetch(path, name):
+    if not os.path.exists(name):
+        r = requests.get(BASE+path, timeout=120); r.raise_for_status(); open(name,'wb').write(r.content)
+    return pd.read_csv(name, low_memory=False) if name.endswith('.csv') else pd.read_parquet(name)
+
+games = fetch('schedules/games.csv', 'games.csv')
+stats = pd.concat([fetch(f'stats_player/stats_player_week_{y}.parquet', f'stats_player_week_{y}.parquet') for y in range(SEASON-3, SEASON+1)])
+stats = stats[stats.position.isin(['QB','RB','FB','WR','TE'])].copy()
+for c in ['attempts','carries','targets','passing_yards','rushing_yards','receiving_yards','receptions']: stats[c] = stats[c].fillna(0)
+games = games[games.season >= SEASON-3].sort_values(['gameday','gametime'])
+bygame = {k: v for k, v in stats.groupby(['game_id','team'])}
+
+class Player:
+    def __init__(s): s.h = []; s.team = None; s.last = -99; s.season = None
+P = defaultdict(Player)
+teamgames = defaultdict(int)
+allowed = defaultdict(list)     # (defense, stat, position) -> yards allowed per game
+league = defaultdict(list)
+def pos(p): return 'RB' if p == 'FB' else p
+def ewma(v, a): 
+    w = (1-a)**np.arange(len(v))[::-1]; return float(np.dot(w, v)/w.sum())
+
+def features(q, stat, team, opp, home, spread, total, wind, outdoor, rest, vac):
+    col, opc, _ = STATS[stat]
+    y = [h[col] for h in q.h[-20:]]; o = [h[opc] for h in q.h[-20:]]
+    cur = [h[col] for h in q.h if h['season'] == q.season]
+    d = allowed[(opp, stat, q.pos)][-8:]; lg = league[(stat, q.pos)][-200:]
+    lgm = np.mean(lg) if lg else 1.0
+    matchup = (sum(d)+lgm*4)/((len(d)+4)*lgm) if lgm else 1.0
+    base = ewma(y, .15); opp_recent = ewma(o, .35); eff = sum(y)/max(sum(o), 1)
+    implied = total/2 + (spread if home else -spread)/2
+    return [1.0, base, ewma(y, .4), float(np.mean(cur)) if cur else base, opp_recent*eff, opp_recent,
+            base*(matchup-1), base*(implied-22)/22, base*(spread if home else -spread)/10, float(home),
+            base*wind*outdoor/10, base*(rest-7)/7, base*vac, opp_recent*vac]
+
+def eligible(q, stat):
+    if len(q.h) < 3: return False
+    ok = {'pass':['QB'], 'rush':['QB','RB','WR'], 'recyd':['RB','WR','TE'], 'rec':['RB','WR','TE']}[stat]
+    return q.pos in ok and ewma([h[STATS[stat][1]] for h in q.h[-6:]], .35) >= STATS[stat][2]
+
+def vacated(team, stat, season, missing):
+    """Share of the team's recent targets or carries belonging to players who are missing."""
+    opc = STATS[stat][1]
+    if opc == 'attempts': return 0.0
+    mine = {i: ewma([h[opc] for h in q.h[-6:]], .35) for i, q in P.items()
+            if q.team == team and q.season == season and teamgames[team]-q.last <= 3}   # recent, same season only
+    tot = sum(mine.values())
+    return sum(v for i, v in mine.items() if i in missing)/tot if tot else 0.0
+
+def context(g, team):
+    home = team == g.home_team
+    return dict(opp=g.away_team if home else g.home_team, home=home,
+        spread=0.0 if pd.isna(g.spread_line) else float(g.spread_line),
+        total=44.0 if pd.isna(g.total_line) else float(g.total_line),
+        wind=0.0 if pd.isna(g.wind) else float(g.wind), outdoor=float(g.roof in ('outdoors','open')),
+        rest=float(g.home_rest if home else g.away_rest))
+
+rows = {s: [] for s in STATS}
+for g in games[games.result.notna()].itertuples():
+    sides = {t: bygame.get((g.game_id, t)) for t in (g.home_team, g.away_team)}
+    if any(v is None for v in sides.values()): continue
+    for team, df in sides.items():     # features use only earlier games
+        c = context(g, team); here = set(df.player_id)
+        absent = {i for i, q in P.items() if q.team == team and i not in here}
+        vac = {s: vacated(team, s, g.season, absent) for s in STATS}
+        for r in df.itertuples():
+            q = P.get(r.player_id)
+            if q is None or q.season is None: continue
+            for s in STATS:
+                if eligible(q, s):
+                    x = features(q, s, team, vac=vac[s], **c)
+                    y = [h[STATS[s][0]] for h in q.h]
+                    cur = [h[STATS[s][0]] for h in q.h if h['season'] == g.season]
+                    rows[s].append((g.season, x, getattr(r, STATS[s][0]), np.mean(cur) if cur else x[1], np.mean(y[-4:])))
+    for team, df in sides.items():     # then update history
+        opp = g.away_team if team == g.home_team else g.home_team
+        teamgames[team] += 1
+        tot = defaultdict(float)
+        for r in df.itertuples():
+            q = P[r.player_id]; q.team = team; q.pos = pos(r.position); q.name = r.player_display_name; q.season = g.season; q.last = teamgames[team]
+            h = {c: getattr(r, c) for c in ['attempts','carries','targets','passing_yards','rushing_yards','receiving_yards','receptions']}
+            h.update(season=g.season, label=f'Wk {g.week}', opp=opp); q.h.append(h)
+            for s, (col, opc, _) in STATS.items():
+                tot[(s, q.pos)] += h[col]
+        for s in STATS:
+            for p in ['QB','RB','WR','TE']:
+                allowed[(opp, s, p)].append(tot[(s, p)]); league[(s, p)].append(tot[(s, p)])
+
+# ---------- fit ----------
+model, spread_q, bt = {}, {}, {}
+for s in STATS:
+    tr = [r for r in rows[s] if r[0] < SEASON]; te = [r for r in rows[s] if r[0] == SEASON]
+    X = np.array([r[1] for r in tr]); y = np.array([r[2] for r in tr], float)
+    pen = np.eye(X.shape[1])*20; pen[0,0] = 0
+    b = np.linalg.solve(X.T@X + pen, X.T@y); model[s] = b
+    c = 1.0 if s == 'rec' else 10.0
+    mu = np.maximum(X@b, .5); z = (y-mu)/np.sqrt(mu+c)
+    spread_q[s] = {'c': c, 'q': [round(float(v),3) for v in np.quantile(z, np.linspace(.005,.995,199))]}
+    if te:
+        yt = np.array([r[2] for r in te], float); m = np.maximum(np.array([r[1] for r in te])@b, .5)
+        bt[s] = [len(te)] + [round(float(np.mean(np.abs(yt-v))),2) for v in (m, np.array([r[3] for r in te]), np.array([r[4] for r in te]))]
+
+# ---------- upcoming games and injuries ----------
+up = games[(games.season == SEASON) & games.result.isna()]
+up = up[up.gameday.map(lambda d: 0 <= (dt.date.fromisoformat(d)-TODAY).days <= 8)]
+status, inj_weeks = {}, set()
+try:
+    inj = fetch(f'injuries/injuries_{SEASON}.parquet', f'injuries_{SEASON}.parquet')
+    for r in inj.itertuples():
+        inj_weeks.add(int(r.week))
+        if isinstance(r.report_status, str): status[(int(r.week), r.gsis_id)] = r.report_status
+except Exception as e: print('WARNING: injury report failed:', e)
+roster = {}
+try:
+    ro = fetch(f'rosters/roster_{SEASON}.parquet', f'roster_{SEASON}.parquet')
+    roster = {r.gsis_id: (r.team, r.status) for r in ro.itertuples() if isinstance(r.gsis_id, str)}
+except Exception as e: print('WARNING: roster failed:', e)
+
+out_games, noreport = [], False
+for g in up.itertuples():
+    week = int(g.week)
+    if week not in inj_weeks: noreport = True
+    players = []
+    for team in (g.away_team, g.home_team):
+        c = context(g, team)
+        mine = [(i, q) for i, q in P.items() if q.season == SEASON and roster.get(i, (q.team,))[0] == team]
+        out = {i for i, q in mine if status.get((week, i)) in ('Out','Doubtful') or roster.get(i, ('', 'ACT'))[1] in ('RES','CUT','DEV','SUS','PUP','NFI','RET','EXE')}
+        vac = {s: vacated(team, s, SEASON, out) for s in STATS}
+        # one quarterback per team: the schedule's listed starter, else the healthy one with the most attempts this season
+        qbs = {i: sum(h['attempts'] for h in q.h if h['season'] == SEASON) for i, q in mine if q.pos == 'QB' and i not in out}
+        listed = g.home_qb_id if team == g.home_team else g.away_qb_id
+        starter = listed if listed in qbs else max(qbs, key=qbs.get, default=None)
+        for i, q in mine:
+            if i in out or (q.pos == 'QB' and i != starter) or (i != starter and teamgames[team]-q.last > 3): continue
+            proj = {s: round(float(max(model[s]@np.array(features(q, s, team, vac=vac[s], **c)), 0)),1) for s in STATS if eligible(q, s)}
+            if not proj: continue
+            logs = {s: [[h['label'], h['opp'], int(h[STATS[s][0]])] for h in q.h[-6:]] for s in proj}
+            players.append({'id': i, 'name': q.name, 'team': team, 'pos': q.pos, 'q': status.get((week, i)) == 'Questionable', 'proj': proj, 'log': logs})
+        players.sort(key=lambda p: (p['team'] != team, -sum(v for k, v in p['proj'].items() if k != 'rec')))
+    outs = [f"{q.name} ({t})" for t in (g.away_team, g.home_team) for i, q in P.items()
+            if q.season == SEASON and roster.get(i, (q.team,))[0] == t and status.get((week, i)) in ('Out','Doubtful')]
+    start = dt.datetime.fromisoformat(f'{g.gameday}T{g.gametime}').replace(tzinfo=ET)
+    out_games.append({'id': g.game_id, 'a': g.away_team, 'h': g.home_team, 'week': week, 'date': g.gameday, 'start': start.isoformat(),
+                      'players': players, 'outs': outs, 'spread': context(g, g.home_team)['spread'], 'total': context(g, g.home_team)['total']})
+
+# ---------- FanDuel lines from SportsGameOdds (fetched once per game, on game day) ----------
+# The free plan counts one object per game returned, so we only ask when today has a game without saved lines.
+def norm(n):
+    n = unicodedata.normalize('NFKD', n).encode('ascii','ignore').decode().lower()
+    return re.sub(r'\b(jr|sr|ii|iii|iv|v)\b|[^a-z]', '', n)
+STAT_IDS = {'passing_yards':'pass', 'rushing_yards':'rush', 'receiving_yards':'recyd', 'receiving_receptions':'rec'}
+try: cache = json.load(open('lines.json'))
+except Exception: cache = {}
+ids = {g['id'] for g in out_games}
+cache = {k: v for k, v in cache.items() if k in ids}
+key, note = os.environ.get('SGO_API_KEY'), 'Picks appear on game days, once FanDuel has posted player lines.'
+due = [g for g in out_games if g['date'] == str(TODAY) and g['id'] not in cache and dt.datetime.fromisoformat(g['start']) > NOW]
+if not key: note = 'Add your SGO_API_KEY secret to turn on picks.'
+elif due:
+    try:
+        params = {'leagueID':'NFL', 'bookmakerID':'fanduel', 'oddsAvailable':'true', 'limit':20,
+                  'startsAfter': NOW.astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                  'startsBefore': NOW.replace(hour=23, minute=59, second=59).astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+        r = requests.get('https://api.sportsgameodds.com/v2/events', params=params, headers={'x-api-key': key}, timeout=60); r.raise_for_status()
+        events = r.json()['data']
+        print('events returned:', len(events))
+        for ev in events:
+            teams = ev['teams']
+            g = next((g for g in due if NAMES[g['h']] == teams['home']['names']['long'] and NAMES[g['a']] == teams['away']['names']['long']), None)
+            if not g: continue
+            byname = {norm(p['name']): p['id'] for p in g['players']}
+            names = ev.get('players') or {}
+            found = {}
+            for o in (ev.get('odds') or {}).values():
+                stat = STAT_IDS.get(o.get('statID'))
+                book = (o.get('byBookmaker') or {}).get('fanduel') or {}
+                if not stat or o.get('periodID') != 'game' or o.get('betTypeID') != 'ou' or o.get('sideID') not in ('over','under'): continue
+                if not book.get('available') or book.get('overUnder') is None or book.get('odds') is None: continue
+                who = o.get('statEntityID', '')
+                name = (names.get(who) or {}).get('name') or re.sub(r'_\d+_NFL$', '', who).replace('_', ' ')
+                found.setdefault((norm(name), stat, float(book['overUnder'])), {})[o['sideID']] = int(book['odds'])
+            lines = [{'id': byname[n], 's': st, 'line': pt, 'over': e['over'], 'under': e['under']}
+                     for (n, st, pt), e in found.items() if n in byname and 'over' in e and 'under' in e]
+            if lines: cache[g['id']] = {'at': NOW.strftime('%a %-I:%M %p ET'), 'lines': lines}
+            print(g['a'], 'at', g['h'], '-', len(lines), 'FanDuel lines matched')
+    except Exception as e:
+        print('WARNING: odds feed failed:', e); note = 'FanDuel lines could not be loaded. Check your SportsGameOdds key and plan.'
+json.dump(cache, open('lines.json','w'))
+for g in out_games: g.update(cache.get(g['id'], {'lines': [], 'at': ''}))
+
+assert stats.season.max() == SEASON, 'no current season data; keeping the previous site'
+DATA = {'built': NOW.strftime('%b %-d, %-I:%M %p'), 'games': out_games, 'dist': spread_q, 'bt': bt, 'note': note, 'noreport': noreport}
+os.makedirs('site', exist_ok=True)
+page = open('nfl_template.html', encoding='utf-8').read().replace('__DATA__', json.dumps(DATA, separators=(',',':'), allow_nan=False).replace('</','<\\/'))
+open('site/index.html','w',encoding='utf-8').write(page)
+print('built', len(out_games), 'games,', sum(len(g['players']) for g in out_games), 'players')
+print('backtest [n, model, season avg, last 4]:', bt)
