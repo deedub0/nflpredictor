@@ -278,12 +278,46 @@ try:
         inj_weeks.add(int(r.week))
         if isinstance(r.report_status, str): status[(int(r.week), r.gsis_id)] = r.report_status
 except Exception as e: print('WARNING: injury report failed:', e)
-roster = {}; pfr2gsis = {}
+roster = {}; pfr2gsis = {}; people = {}
 try:
     ro = fetch(f'rosters/roster_{SEASON}.parquet', f'roster_{SEASON}.parquet')
     roster = {r.gsis_id: (r.team, r.status) for r in ro.itertuples() if isinstance(r.gsis_id, str)}
     pfr2gsis = {r.pfr_id: r.gsis_id for r in ro.itertuples() if isinstance(r.pfr_id, str) and isinstance(r.gsis_id, str)}
+    people = {r.gsis_id: (r.full_name, r.position) for r in ro.itertuples() if isinstance(r.gsis_id, str)}
 except Exception as e: print('WARNING: roster failed:', e)
+
+# Game statuses are only posted late in the week, so also use practice reports, last week's status and ESPN's live list.
+OUT, FLAG = ('Out','Doubtful'), ('Questionable','Did not practice','Day-To-Day')
+espn = {}
+try:
+    r = requests.get('https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries', timeout=30); r.raise_for_status()
+    codes = {v: k for k, v in NAMES.items()}
+    for t in r.json()['injuries']:
+        for x in t.get('injuries', []):
+            espn[(codes.get(t.get('displayName')), x['athlete']['displayName'])] = x.get('status', '')
+    print('ESPN injury entries:', len(espn))
+except Exception as e: print('WARNING: ESPN injury feed failed:', e)
+
+def apply_injuries(week, team):
+    ids = {i for i, (t, _) in roster.items() if t == team}
+    if inj is not None:
+        now = inj[(inj.week == week) & (inj.team == team)]
+        last = inj[(inj.week == week-1) & (inj.team == team)]
+        was_out = set(last[last.report_status.isin(OUT)].gsis_id)
+        if not now.report_status.notna().any():     # final statuses not posted yet
+            for r in now.itertuples():
+                rest = 'not injury related' in str(r.practice_primary_injury).lower()
+                if str(r.practice_status).startswith('Did Not') and not rest:
+                    status[(week, r.gsis_id)] = 'Out' if r.gsis_id in was_out else 'Did not practice'
+            for gid in was_out - set(now.gsis_id):
+                status.setdefault((week, gid), 'Questionable')
+    byname = {norm(people[i][0]): i for i in ids if i in people}
+    for (t, name), st in espn.items():
+        gid = byname.get(norm(name)) if t == team else None
+        if not gid: continue
+        low = st.lower()
+        if low.startswith(('out','doubtful','injured reserve','suspen')): status[(week, gid)] = 'Out'
+        elif low.startswith(('questionable','day')): status[(week, gid)] = 'Questionable'
 
 out_games, noreport = [], False
 for g in up.itertuples():
@@ -295,6 +329,7 @@ for g in up.itertuples():
     GONE = ('RES','CUT','DEV','SUS','PUP','NFI','RET','EXE')
     miss, report = {}, {}
     for team in (g.home_team, g.away_team):
+        apply_injuries(week, team)
         byname = {norm(r.full_name): r.gsis_id for r in ro.itertuples() if r.team == team} if roster else {}
         absent = set()
         for i, p in recent_players(team, SEASON).items():
@@ -304,8 +339,8 @@ for g in up.itertuples():
         gone = {i for i, q in P.items() if q.season == SEASON and roster.get(i, (q.team,))[0] == team
                 and (status.get((week, i)) in ('Out','Doubtful') or roster.get(i, ('', 'ACT'))[1] in GONE)}
         miss[team]['skill'] = vacated(team, 'recyd', SEASON, gone)
-        listed_now = [] if inj is None else inj[(inj.week == week) & (inj.team == team) & inj.report_status.notna()]
-        report[team] = [f"{r.full_name} ({r.position}, {r.report_status})" for r in (listed_now.itertuples() if len(listed_now) else [])]
+        report[team] = sorted(f"{people[i][0]} ({people[i][1]}, {st})" for (w, i), st in status.items()
+                              if w == week and i in people and roster[i][0] == team)
         have = {norm(x.split(' (')[0]) for x in report[team]}
         report[team] += [f"{p['name']} ({p['group'].upper()}, not active)" for i, p in recent_players(team, SEASON).items() if i in absent and norm(p['name']) not in have]
     hq = g.home_qb_id if isinstance(g.home_qb_id, str) else None; aq = g.away_qb_id if isinstance(g.away_qb_id, str) else None
@@ -324,7 +359,7 @@ for g in up.itertuples():
             proj = {s: round(float(max(model[s]@np.array(features(q, s, team, vac=vac[s], wx=wx, own=miss[team], them=miss[c['opp']], qbchg=qbchg, **c)), 0)),1) for s in STATS if eligible(q, s)}
             if not proj: continue
             logs = {s: [[h['label'], h['opp'], int(h[STATS[s][0]])] for h in q.h[-6:]] for s in proj}
-            players.append({'id': i, 'name': q.name, 'team': team, 'pos': q.pos, 'q': status.get((week, i)) == 'Questionable', 'proj': proj, 'log': logs})
+            players.append({'id': i, 'name': q.name, 'team': team, 'pos': q.pos, 'q': status.get((week, i)) in FLAG, 'proj': proj, 'log': logs})
         players.sort(key=lambda p: (p['team'] != team, -sum(v for k, v in p['proj'].items() if k != 'rec')))
     outs = [f"{q.name} ({t})" for t in (g.away_team, g.home_team) for i, q in P.items()
             if q.season == SEASON and roster.get(i, (q.team,))[0] == t and status.get((week, i)) in ('Out','Doubtful')]
@@ -398,6 +433,7 @@ DATA = {'built': NOW.strftime('%b %-d, %-I:%M %p'), 'games': out_games, 'dist': 
 os.makedirs('site', exist_ok=True)
 page = open('nfl_template.html', encoding='utf-8').read().replace('__DATA__', json.dumps(DATA, separators=(',',':'), allow_nan=False).replace('</','<\\/'))
 open('site/index.html','w',encoding='utf-8').write(page)
+open('site/version.txt','w').write(DATA['built'])
 print('built', len(out_games), 'games,', sum(len(g['players']) for g in out_games), 'players')
 print('backtest [n, model, season avg, last 4]:', bt)
 print('game model 2026 [wins, losses]:', gbt)

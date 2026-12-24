@@ -88,4 +88,6 @@ DATA.games.forEach((g,i)=>$('game').add(new Option(`${day(g.date)} · ${g.a} at 
 if(DATA.games.length){$('game').onchange=fillPlayers;$('player').onchange=()=>fillStats();$('stat').onchange=show;$('line').oninput=prob;
 document.addEventListener('click',e=>{const r=e.target.closest('[data-g]');if(!r)return;$('game').value=r.dataset.g;fillPlayers();$('player').value=r.dataset.i;fillStats(r.dataset.s);$('pname').scrollIntoView({behavior:'smooth'})});
 fillPlayers();picks()}else $('picks').innerHTML='<p class="mut">No games in the next 8 days.</p>';
+function freshen(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{if(v&&v!==DATA.built&&new URLSearchParams(location.search).get('v')!==v)location.replace('?v='+encodeURIComponent(v))}).catch(()=>{})}
+freshen();document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshen()});
 </script></body></html>
