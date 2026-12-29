@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0e1f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Gridiron Forecast"><link rel="apple-touch-icon" href="data:image/png;base64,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"><link rel="icon" href="data:image/png;base64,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">
+<title>Gridiron Forecast: NFL player projections</title>
+<style>
+:root{color-scheme:dark;--bg:#07130f;--card:#0f211b;--card2:#163027;--ink:#eefaf4;--mut:#93b3a5;--line:#244237;--acc:#ffb547;--up:#45dc8f;--dn:#ff7180;--two:#6cc4ff}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f6f3;--card:#fff;--card2:#e9f1ec;--ink:#10231b;--mut:#557165;--line:#d3e0d9;--acc:#a85d00;--up:#0c7a45;--dn:#c02638;--two:#1565b0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(30px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px}header img{width:46px;height:46px;border-radius:12px}header div{flex:1}h1{font-size:23px;margin:0;letter-spacing:-.4px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:1.1px;color:var(--acc);margin:0 0 8px}.mut{color:var(--mut);font-size:13px}
+nav{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;background:var(--bg)}
+button,select,input{font:inherit;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:11px}
+button{padding:8px 13px;cursor:pointer;white-space:nowrap}button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}
+select,input{width:100%;padding:11px;font-size:16px;margin-top:6px}input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:12px;min-width:0}
+@media(min-width:820px){.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}}
+.tab{display:none}.tab.on{display:block}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.row>div:last-child{text-align:right;font-weight:700;white-space:nowrap}
+[data-go]{cursor:pointer}.up{color:var(--up)}.dn{color:var(--dn)}.big{font-size:42px;font-weight:800;line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th{color:var(--acc);font-size:11px}td,th{padding:7px 3px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}svg{display:block;width:100%;height:auto}svg text{fill:var(--mut);font-size:10px}
+</style></head><body><main>
+<header><img src="data:image/png;base64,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" alt=""><div><h1>Gridiron Forecast</h1><div class="mut" id="asof"></div></div><button id="theme" aria-label="Switch light or dark mode">◐</button></header>
+<nav id="nav"></nav>
+<section class="tab" id="t-picks"><div class="card"><h2>This week's picks</h2><div id="picks"></div></div></section>
+<section class="tab" id="t-players"><div class="grid"><div>
+ <div class="card"><h2>Find a player</h2><input id="q" type="search" placeholder="Search name or team"><select id="pl" aria-label="Player"></select><div class="chips" id="stats"></div></div>
+ <div class="card" id="detail"></div></div><div>
+ <div class="card"><h2>Chance of going over</h2><div id="curve"></div><input id="slide" type="range" aria-label="Stat line"><input id="num" type="number" inputmode="decimal" step="0.5" aria-label="Type a stat line"><div id="prob"></div></div>
+ <div class="card"><h2>Against this opponent</h2><div id="vs"></div></div>
+ <div class="card"><h2>Recent games</h2><div id="log"></div></div></div></div></section>
+<section class="tab" id="t-compare"><div class="card"><h2>Compare two players</h2><select id="c1" aria-label="First player"></select><select id="c2" aria-label="Second player"></select><select id="cs" aria-label="Stat"></select></div><div class="card" id="cmpout"></div></section>
+<section class="tab" id="t-games"><div class="card"><h2>Matchup</h2><select id="game" aria-label="Game"></select></div><div class="grid"><div>
+ <div class="card"><h2>Game lines and spread</h2><div id="glines"></div></div><div class="card"><h2>Top 5 player picks</h2><div id="gpicks"></div></div></div><div>
+ <div class="card"><h2>Hourly weather</h2><div id="wx"></div></div><div class="card"><h2>Defense matchup</h2><div id="gdef"></div></div><div class="card"><h2>Injuries</h2><div id="inj"></div></div></div></div></section>
+<section class="tab" id="t-defense"><div class="card"><h2>Defensive rankings</h2><select id="dstat" aria-label="Category"></select><p class="mut">Per game over the last 8 games. Rank 1 allows the least.</p><div id="dtable"></div></div></section>
+<section class="tab" id="t-record"><div class="card"><h2>How often the calls hit</h2><div id="rec"></div></div><div class="card"><h2>Average miss</h2><div id="acc"></div></div></section>
+</main>
+<script>const DATA=__DATA__;</script>
+<script>
+const $=i=>document.getElementById(i);
+const LAB={pass:'Passing yards',passtd:'Passing TDs',cmp:'Completions',att:'Pass attempts',int:'Interceptions',rush:'Rushing yards',car:'Carries',recyd:'Receiving yards',rec:'Receptions',anytd:'Anytime TD'};
+const POIS=['passtd','int','anytd'];
+const day=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+function over(mu,s,L){if(POIS.includes(s)){const m=Math.max(mu,.01);let t=Math.exp(-m),u=0,at=0;for(let k=0;k<=Math.floor(L);k++){if(k)t*=m/k;if(k===L)at=t;else u+=t}return[Math.max(0,1-u-at),u]}
+  const D=DATA.dist[s],m=Math.max(mu,.5),sd=Math.sqrt(m+D.c);let o=0,u=0;for(const z of D.q){const v=Math.round(m+z*sd);if(v>L)o++;else if(v<L)u++}return[o/D.q.length,u/D.q.length]}
+const ALL=[];DATA.games.forEach((g,gi)=>g.players.forEach((p,i)=>ALL.push({g,gi,i,p,key:gi+':'+i})));
+const byKey=k=>ALL.find(x=>x.key===k),opp=x=>x.p.team===x.g.h?x.g.a:x.g.h,label=x=>`${x.p.name} (${x.p.team} ${x.p.pos})${x.p.q?' ?':''}`;
+const imp=a=>a<0?-a/(100-a):100/(a+100),odds=a=>(a>0?'+':'')+a,cls=u=>u?'up':'dn',pct=v=>Math.round(v*100)+'%';
+
+function rank(games){const all=[];games.forEach(([g,gi])=>{if(Date.now()>Date.parse(g.start))return;for(const l of g.lines){const i=g.players.findIndex(p=>p.id===l.id),p=g.players[i];if(!p||p.q||p.proj[l.s]==null)continue;
+  const[o,u]=over(p.proj[l.s],l.s,l.line),mo=o/(o+u),fo=imp(l.over)/(imp(l.over)+imp(l.under)),isO=mo>fo,pr=isO?mo:1-mo,price=isO?l.over:l.under;
+  all.push({g,gi,i,p,l,isO,pr,price,edge:Math.abs(mo-fo),good:pr>imp(price)})}});
+  const seen=new Set();return all.sort((a,b)=>b.good-a.good||b.edge-a.edge).filter(x=>!seen.has(x.p.id)&&seen.add(x.p.id))}
+const pickRow=(x,n)=>`<div class="row" data-go="${x.gi}:${x.i}" data-s="${x.l.s}" data-l="${x.l.line}"><div><b>${n+1}. ${x.p.name}</b><div class="mut">${x.isO?'Over':'Under'} ${x.l.line} ${LAB[x.l.s].toLowerCase()} (${odds(x.price)}) · ${x.g.a} at ${x.g.h} · line from ${x.g.at}</div></div><div class="${cls(x.isO)}">${pct(x.pr)}<div class="mut">${x.good?'+'+Math.round(x.edge*100)+' pts edge':'lean only, skip'}</div></div></div>`;
+function picks(){const top=rank(DATA.games.map((g,i)=>[g,i]));
+  if(!top.length){$('picks').innerHTML=`<p class="mut">${DATA.note}</p>`;return}
+  $('picks').innerHTML='<div class="grid">'+[true,false].map(side=>`<div><h2 class="${cls(side)}">Top ${side?'overs':'unders'}</h2>`+(top.filter(x=>x.isO===side).slice(0,5).map(pickRow).join('')||'<p class="mut">None available right now.</p>')+'</div>').join('')+'</div><p class="mut">Lines move, so check FanDuel. These picks have no tested record against sportsbook lines and can easily lose.</p>'}
+
+// curves
+function curve(series,max,L){const W=340,H=170,x=v=>30+v/max*(W-40),y=p=>8+(1-p)*(H-32);let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Probability of going over each line">`;
+  for(const p of[0,.25,.5,.75,1])s+=`<line x1="30" x2="${W-10}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/><text x="2" y="${y(p)+3}">${p*100}%</text>`;
+  for(let k=0;k<=4;k++){const v=max*k/4;s+=`<text x="${x(v)}" y="${H-8}" text-anchor="middle">${Math.round(v*10)/10}</text>`}
+  series.forEach(([mu,st,col])=>{let d='';for(let k=0;k<=80;k++){const v=max*k/80,[o]=over(mu,st,v);d+=(k?'L':'M')+x(v).toFixed(1)+' '+y(o).toFixed(1)}s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2.5"/>`;const[o]=over(mu,st,L);s+=`<circle cx="${x(Math.min(L,max))}" cy="${y(o)}" r="4" fill="${col}"/>`});
+  return s+`<line x1="${x(Math.min(L,max))}" x2="${x(Math.min(L,max))}" y1="8" y2="${H-24}" stroke="var(--mut)" stroke-dasharray="4 3"/></svg>`}
+const top_=(mu,s)=>POIS.includes(s)?Math.max(4,Math.ceil(mu*3)):Math.ceil(mu+4*Math.sqrt(mu+DATA.dist[s].c)*(s==='recyd'||s==='rush'?1.6:1.3));
+const defKey=(s,pos)=>({pass:'Pass yards',cmp:'Pass yards',att:'Pass yards',int:'Pass yards',passtd:'Pass TDs',rush:'Rush yards',car:'Rush yards',anytd:'TDs allowed'}[s]||'Yards to '+(pos==='QB'?'WR':pos));
+
+// player page
+let cur=ALL[0],st;
+function fillList(){const q=$('q').value.trim().toLowerCase(),m=ALL.filter(x=>!q||(x.p.name+' '+x.p.team).toLowerCase().includes(q));
+  $('pl').innerHTML=m.map(x=>`<option value="${x.key}">${label(x)}</option>`).join('')||'<option value="">No match</option>';if(m.length){if(!m.includes(cur))choose(m[0].key);$('pl').value=cur.key}}
+function choose(k,s,line){cur=byKey(k)||cur;const have=Object.keys(cur.p.proj);st=have.includes(s)?s:have.includes(st)?st:have[0];
+  const mu=cur.p.proj[st],mx=top_(mu,st),l=line??(st==='anytd'?.5:Math.floor(mu)+.5),fd=cur.g.lines.find(z=>z.id===cur.p.id&&z.s===st),L=line??(fd?fd.line:l);
+  $('stats').innerHTML=have.map(k=>`<button data-st="${k}" aria-pressed="${k===st}">${LAB[k]}</button>`).join('');
+  const w=cur.p.wx[st],d=DATA.def[opp(cur)][defKey(st,cur.p.pos)];
+  $('detail').innerHTML=`<h2>${cur.p.name}</h2><div class="mut">${cur.p.team} ${cur.p.team===cur.g.h?'vs':'at'} ${opp(cur)} · ${day(cur.g.date)}${cur.p.q?' · QUESTIONABLE':''}</div>
+   <div class="big">${st==='anytd'?pct(over(mu,st,.5)[0]):mu}</div><div class="mut">${st==='anytd'?'Chance to score a touchdown':'Projected '+LAB[st].toLowerCase()+' (average outcome)'}</div>
+   <div class="row"><div>Weather effect</div><div class="${w<0?'dn':w>0?'up':''}">${w>0?'+':''}${w}</div></div>
+   <div class="row"><div>${opp(cur)} rank, ${defKey(st,cur.p.pos).toLowerCase()}</div><div>${d[1]} of 32 (${d[0]}/game)</div></div>
+   ${fd?`<div class="row"><div>FanDuel line</div><div>${fd.line} (${odds(fd.over)} / ${odds(fd.under)})</div></div>`:''}`;
+  $('slide').min=0;$('slide').max=mx;$('slide').step=.5;$('slide').value=L;$('num').value=L;drawLine(L);
+  const tbl=(rows,head)=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  const v=cur.p.vs[st];$('vs').innerHTML=v.length?tbl(v.slice().reverse().map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join(''),['Game vs '+opp(cur),LAB[st]])+'<p class="mut">Regular season and playoffs since 2023. Small samples.</p>':`<p class="mut">No games against ${opp(cur)} since 2023.</p>`;
+  $('log').innerHTML=tbl(cur.p.log[st].slice().reverse().map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join(''),['Season and week','Opp',LAB[st]])}
+function drawLine(L){const mu=cur.p.proj[st];$('curve').innerHTML=curve([[mu,st,'var(--acc)']],+$('slide').max,L);const[o,u]=over(mu,st,L);
+  $('prob').innerHTML=`<p>Over ${L}: <b class="up">${pct(o)}</b> · Under: <b class="dn">${pct(u)}</b></p>`}
+
+// compare
+function compare(){const a=byKey($('c1').value),b=byKey($('c2').value);if(!a||!b)return;const common=Object.keys(a.p.proj).filter(k=>k in b.p.proj);
+  if(!common.length){$('cs').innerHTML='';$('cmpout').innerHTML='<p class="mut">These two share no stat category. Pick players with similar roles.</p>';return}
+  const was=$('cs').value;$('cs').innerHTML=common.map(k=>`<option value="${k}">${LAB[k]}</option>`).join('');const s=common.includes(was)?was:common[0];$('cs').value=s;
+  const L=s==='anytd'?.5:Math.floor((a.p.proj[s]+b.p.proj[s])/2)+.5,avg=x=>{const l=x.p.log[s];return Math.round(l.reduce((t,r)=>t+r[2],0)/l.length*10)/10};
+  const line=(n,f)=>`<tr><td>${n}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`;
+  $('cmpout').innerHTML=`<table><thead><tr><th></th><th style="color:var(--acc)">${a.p.name}</th><th style="color:var(--two)">${b.p.name}</th></tr></thead><tbody>${line('Projection',x=>x.p.proj[s])}${line('Over '+L,x=>pct(over(x.p.proj[s],s,L)[0]))}${line('Recent average',avg)}${line('Opponent',opp)}${line('Opp. defense rank',x=>DATA.def[opp(x)][defKey(s,x.p.pos)][1])}${line('Weather effect',x=>x.p.wx[s])}</tbody></table>`
+   +curve([[a.p.proj[s],s,'var(--acc)'],[b.p.proj[s],s,'var(--two)']],Math.max(top_(a.p.proj[s],s),top_(b.p.proj[s],s)),L)}
+
+// matchup page
+const phi=z=>{const t=1/(1+.2316419*Math.abs(z)),p=Math.exp(-z*z/2)*.3989423*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+const sp=(t,n)=>`${t} ${n===0?'pick’em':(n>0?'+':'')+n}`;
+function matchup(){const gi=+$('game').value,G=DATA.games[gi],M=G.market;
+  const bet=(t,pick,pr,price)=>`<div class="row"><div><b>${t}: ${pick}</b><div class="mut">${odds(price)} · model gives it ${pct(pr)}</div></div><div class="${pr>imp(price)+.03?'up':''}">${pr>imp(price)+.03?'Model lean':'No edge'}</div></div>`;
+  let h=`<p>Model: <b>${G.margin>=0?sp(G.h,-G.margin):sp(G.a,G.margin)}</b>, total <b>${G.points}</b>.</p>`;
+  if(M.spread!=null){const p=phi((G.margin-M.spread)/DATA.sdm),home=p>=.5;h+=bet('Spread',home?sp(G.h,-M.spread):sp(G.a,M.spread),home?p:1-p,home?M.homeSpreadOdds:M.awaySpreadOdds)}
+  if(M.total!=null){const p=phi((G.points-M.total)/DATA.sdt),o=p>=.5;h+=bet('Total',(o?'Over ':'Under ')+M.total,o?p:1-p,o?M.overOdds:M.underOdds)}
+  if(M.homeML!=null&&M.awayML!=null){const w=phi(G.margin/DATA.sdm),home=w-imp(M.homeML)>=1-w-imp(M.awayML);h+=bet('Moneyline',home?G.h:G.a,home?w:1-w,home?M.homeML:M.awayML)}
+  const r=DATA.gbt;$('glines').innerHTML=h+`<p class="mut">Lines: ${G.source}. This season, when the model differed from the line by 2+ points it went ${r.spread[0]}-${r.spread[1]} on spreads and ${r.total[0]}-${r.total[1]} on totals. Break-even at -110 is about 52.4%.</p>`;
+  $('gpicks').innerHTML=rank([[G,gi]]).slice(0,5).map(pickRow).join('')||`<p class="mut">${Date.now()>Date.parse(G.start)?'This game has started.':'No FanDuel player lines yet. They load on game day.'}</p>`;
+  $('wx').innerHTML=`<p>${G.weather}</p>`+(G.hours.length?'<table><thead><tr><th>Time (ET)</th><th>°F</th><th>Wind mph</th><th>Rain mm</th><th>Snow cm</th></tr></thead><tbody>'+G.hours.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')+'</tbody></table>':'');
+  $('gdef').innerHTML=`<table><thead><tr><th>Allowed per game (rank)</th><th>${G.a}</th><th>${G.h}</th></tr></thead><tbody>`+Object.keys(DATA.def[G.a]).map(k=>`<tr><td>${k}</td>${[G.a,G.h].map(t=>`<td>${DATA.def[t][k][0]} (${DATA.def[t][k][1]})</td>`).join('')}</tr>`).join('')+'</tbody></table>';
+  $('inj').innerHTML=[G.a,G.h].map(t=>`<h2 style="margin-top:10px">${t}</h2><p class="mut">${G.report[t].join('<br>')||'Nothing listed yet.'}</p>`).join('')}
+function defTable(){const k=$('dstat').value;$('dtable').innerHTML='<table><thead><tr><th>Team</th><th>Per game</th><th>Rank</th></tr></thead><tbody>'+Object.entries(DATA.def).sort((a,b)=>a[1][k][1]-b[1][k][1]).map(([t,d])=>`<tr><td>${t}</td><td>${d[k][0]}</td><td>${d[k][1]}</td></tr>`).join('')+'</tbody></table>'}
+function records(){const f=b=>b[1]?`${pct(b[0]/b[1])} <span class="mut">${b[0]}/${b[1]}</span>`:'–',sum=[0,1,2].map(i=>Object.values(DATA.record).reduce((t,r)=>[t[0]+r[i][0],t[1]+r[i][1]],[0,0]));
+  $('rec').innerHTML='<div class="scroll"><table><thead><tr><th>Stat</th><th>Model said 50–60%</th><th>60–70%</th><th>70%+</th></tr></thead><tbody>'+[['All stats',sum],...Object.entries(DATA.record).map(([s,r])=>[LAB[s],r])].map(([n,r])=>`<tr><td>${n}</td>${r.map(b=>`<td>${f(b)}</td>`).join('')}</tr>`).join('')+'</tbody></table></div><p class="mut">This season, against lines set at each player’s own season average, not sportsbook lines. It shows whether the percentages are honest, not whether a bet would have made money. Easy lines (like under 0.5 touchdowns) push hit rates up. The test knows who actually sat and the actual weather, so it runs a little optimistic.</p>';
+  $('acc').innerHTML='<table><thead><tr><th>Stat</th><th>Model</th><th>Season avg</th><th>Last 4</th></tr></thead><tbody>'+Object.entries(DATA.bt).map(([s,v])=>`<tr><td>${LAB[s]}</td><td>${v[1]}</td><td>${v[2]}</td><td>${v[3]}</td></tr>`).join('')+'</tbody></table><p class="mut">Lower is better.</p>'}
+
+const TABS={picks:'Picks',players:'Players',compare:'Compare',games:'Matchups',defense:'Defense',record:'Record'};
+function show(t){if(!TABS[t])t='picks';$('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-pressed="${k===t}">${v}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));try{sessionStorage.setItem('tab',t)}catch(e){}}
+function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}}
+let saved,tab;try{saved=localStorage.getItem('theme');tab=sessionStorage.getItem('tab')}catch(e){}
+theme(saved||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+$('asof').textContent='Updated '+DATA.built+' ET · '+new Set(ALL.map(x=>x.p.id)).size+' players'+(DATA.noreport?' · some injury reports pending':'');
+show(tab||'picks');picks();records();
+$('dstat').innerHTML=Object.keys(DATA.def.ARI).map(k=>`<option>${k}</option>`).join('');$('dstat').onchange=defTable;defTable();
+if(ALL.length){fillList();choose(cur.key);
+  $('q').oninput=fillList;$('pl').onchange=()=>choose($('pl').value);
+  $('slide').oninput=()=>{$('num').value=$('slide').value;drawLine(+$('slide').value)};
+  $('num').oninput=()=>{const v=parseFloat($('num').value);if(!isNaN(v)){$('slide').value=v;drawLine(v)}};
+  const opts=ALL.map(x=>`<option value="${x.key}">${label(x)}</option>`).join('');$('c1').innerHTML=opts;$('c2').innerHTML=opts;
+  const qbs=ALL.filter(x=>x.p.pos==='QB');$('c1').value=(qbs[0]||ALL[0]).key;$('c2').value=(qbs[1]||ALL[1]).key;
+  $('c1').onchange=$('c2').onchange=$('cs').onchange=compare;compare()}
+DATA.games.forEach((g,i)=>$('game').add(new Option(`${day(g.date)} · ${g.a} at ${g.h}`,i)));
+if(DATA.games.length){$('game').onchange=matchup;matchup()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]'),s=e.target.closest('[data-st]'),g=e.target.closest('[data-go]');
+  if(t)show(t.dataset.tab);if(s)choose(cur.key,s.dataset.st);
+  if(g){$('q').value='';cur=byKey(g.dataset.go);fillList();choose(g.dataset.go,g.dataset.s,+g.dataset.l);show('players');scrollTo(0,0)}});
+function freshen(){fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(v=>{if(v&&v!==DATA.built&&new URLSearchParams(location.search).get('v')!==v)location.replace('?v='+encodeURIComponent(v))}).catch(()=>{})}
+freshen();document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshen()});
+</script></body></html>
